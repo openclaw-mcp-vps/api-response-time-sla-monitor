@@ -1,0 +1,71 @@
+// Reference schema only.
+// Runtime database access in this project uses direct SQL via `pg` from lib/database.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Monitor {
+  id                           String       @id
+  name                         String
+  provider                     String
+  url                          String
+  method                       String       @default("GET")
+  headersJson                  Json         @default("{}")
+  expectedStatus               Int          @default(200)
+  timeoutMs                    Int          @default(5000)
+  checkIntervalMinutes         Int          @default(5)
+  slaTarget                    Decimal      @default(99.90)
+  monthlyCostUsd               Decimal      @default(0)
+  creditPerDowntimeMinuteUsd   Decimal      @default(0)
+  latencyBudgetMs              Int          @default(1000)
+  isActive                     Boolean      @default(true)
+  createdAt                    DateTime     @default(now())
+  updatedAt                    DateTime     @updatedAt
+  lastCheckedAt                DateTime?
+  checks                        MonitorCheck[]
+  alerts                        Alert[]
+
+  @@map("monitors")
+}
+
+model MonitorCheck {
+  id           String   @id
+  monitorId    String
+  checkedAt    DateTime @default(now())
+  responseTimeMs Int?
+  statusCode   Int?
+  success      Boolean
+  errorMessage String?
+  monitor      Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@map("monitor_checks")
+}
+
+model Alert {
+  id         String   @id
+  monitorId  String
+  severity   String
+  message    String
+  triggeredAt DateTime @default(now())
+  resolvedAt DateTime?
+  monitor    Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@map("alerts")
+}
+
+model Entitlement {
+  email             String   @id
+  source            String
+  customerId        String?
+  checkoutSessionId String?
+  purchaseDate      DateTime @default(now())
+  expiresAt         DateTime?
+
+  @@map("entitlements")
+}
